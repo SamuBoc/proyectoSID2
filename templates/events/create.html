@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Crear evento{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header"><strong><i class="bi bi-plus-circle me-2"></i>Crear evento</strong></div>
+            <div class="card-body">
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                {% endif %}
+                <form method="post">
+                    {% csrf_token %}
+
+                    <div class="mb-3"><label class="form-label">{{ form.title.label }}</label>{{ form.title }}
+                        {% if form.title.errors %}<div class="text-danger small">{{ form.title.errors|striptags }}</div>{% endif %}</div>
+                    <div class="mb-3"><label class="form-label">{{ form.description.label }}</label>{{ form.description }}</div>
+                    <div class="mb-3"><label class="form-label">{{ form.type.label }}</label>{{ form.type }}</div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3"><label class="form-label">{{ form.start_datetime.label }}</label>{{ form.start_datetime }}
+                            {% if form.start_datetime.errors %}<div class="text-danger small">{{ form.start_datetime.errors|striptags }}</div>{% endif %}</div>
+                        <div class="col-md-6 mb-3"><label class="form-label">{{ form.end_datetime.label }}</label>{{ form.end_datetime }}
+                            {% if form.end_datetime.errors %}<div class="text-danger small">{{ form.end_datetime.errors|striptags }}</div>{% endif %}</div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-8 mb-3"><label class="form-label">{{ form.location.label }}</label>{{ form.location }}</div>
+                        <div class="col-md-4 mb-3"><label class="form-label">{{ form.max_attendees.label }}</label>{{ form.max_attendees }}</div>
+                    </div>
+
+                    <hr>
+                    <div class="type-section" data-type="WORKSHOP">
+                        <h6 class="fw-bold text-warning">Taller</h6>
+                        <div class="mb-3"><label class="form-label">{{ form.w_required_materials.label }}</label>{{ form.w_required_materials }}</div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3"><label class="form-label">{{ form.w_prerequisite_subject_code.label }}</label>{{ form.w_prerequisite_subject_code }}</div>
+                            <div class="col-md-6 mb-3"><label class="form-label">{{ form.w_prerequisite_subject_name.label }}</label>{{ form.w_prerequisite_subject_name }}</div>
+                        </div>
+                        <div class="mb-3"><label class="form-label">{{ form.w_minimum_semester.label }}</label>{{ form.w_minimum_semester }}</div>
+                    </div>
+                    <div class="type-section" data-type="TALK">
+                        <h6 class="fw-bold text-info">Charla</h6>
+                        <div class="mb-3"><label class="form-label">{{ form.t_speaker_name.label }}</label>{{ form.t_speaker_name }}</div>
+                        <div class="mb-3"><label class="form-label">{{ form.t_speaker_affiliation.label }}</label>{{ form.t_speaker_affiliation }}</div>
+                        <div class="mb-3"><label class="form-label">{{ form.t_speaker_profile.label }}</label>{{ form.t_speaker_profile }}</div>
+                        <div class="mb-3"><label class="form-label">{{ form.t_extended_description.label }}</label>{{ form.t_extended_description }}</div>
+                        <div class="mb-3"><label class="form-label">{{ form.t_related_links.label }}</label>{{ form.t_related_links }}</div>
+                    </div>
+                    <div class="type-section" data-type="TOURNAMENT">
+                        <h6 class="fw-bold text-danger">Torneo</h6>
+                        <div class="mb-3"><label class="form-label">{{ form.to_sport.label }}</label>{{ form.to_sport }}</div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3"><label class="form-label">{{ form.to_number_of_teams.label }}</label>{{ form.to_number_of_teams }}</div>
+                            <div class="col-md-6 mb-3"><label class="form-label">{{ form.to_players_per_team.label }}</label>{{ form.to_players_per_team }}</div>
+                        </div>
+                        <div class="mb-3"><label class="form-label">{{ form.to_tournament_structure.label }}</label>{{ form.to_tournament_structure }}</div>
+                        <div class="mb-3"><label class="form-label">{{ form.to_rules.label }}</label>{{ form.to_rules }}</div>
+                    </div>
+                    <div class="type-section" data-type="VOLUNTEERING">
+                        <h6 class="fw-bold text-success">Voluntariado</h6>
+                        <div class="row">
+                            <div class="col-md-8 mb-3"><label class="form-label">{{ form.v_cause.label }}</label>{{ form.v_cause }}</div>
+                            <div class="col-md-4 mb-3"><label class="form-label">{{ form.v_required_hours.label }}</label>{{ form.v_required_hours }}</div>
+                        </div>
+                        <div class="mb-3"><label class="form-label">{{ form.v_activities.label }}</label>{{ form.v_activities }}</div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3"><label class="form-label">{{ form.v_meeting_point.label }}</label>{{ form.v_meeting_point }}</div>
+                            <div class="col-md-6 mb-3"><label class="form-label">{{ form.v_responsible.label }}</label>{{ form.v_responsible }}</div>
+                        </div>
+                    </div>
+                    <div class="type-section" data-type="OTHER">
+                        <h6 class="fw-bold text-secondary">Otro</h6>
+                        <div class="mb-3"><label class="form-label">{{ form.o_notes.label }}</label>{{ form.o_notes }}</div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Crear evento</button>
+                    <a href="{% url 'events:organizer_dashboard' %}" class="btn btn-outline-secondary">Cancelar</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+    const typeSel = document.getElementById('event_type');
+    function toggleSections() {
+        document.querySelectorAll('.type-section').forEach(s => {
+            s.style.display = (s.dataset.type === typeSel.value) ? 'block' : 'none';
+        });
+    }
+    typeSel.addEventListener('change', toggleSections);
+    toggleSections();
+</script>
+{% endblock %}

@@ -1,0 +1,8 @@
+body { background-color: #f8f9fa; }
+.navbar-brand { font-size: 1.3rem; letter-spacing: -0.3px; }
+.card { border-radius: 12px; }
+.card-header { border-radius: 12px 12px 0 0 !important; background-color: #f8f9fa; }
+.btn { border-radius: 8px; }
+.badge { font-size: 0.75rem; padding: 0.4em 0.75em; border-radius: 6px; }
+.table > :not(caption) > * > * { padding: 0.7rem 0.9rem; }
+.alert { border-radius: 10px; }

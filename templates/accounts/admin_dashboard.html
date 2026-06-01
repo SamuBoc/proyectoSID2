@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Administración{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold mb-0"><i class="bi bi-gear me-2 text-primary"></i>Panel de administración</h4>
+    <a href="{% url 'accounts:create_organizer' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-person-plus me-1"></i>Nuevo organizador
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card text-center shadow-sm"><div class="card-body">
+            <h2 class="fw-bold mb-0">{{ total_organizers }}</h2>
+            <span class="text-muted">Organizadores</span>
+        </div></div>
+    </div>
+    <div class="col-md-6">
+        <div class="card text-center shadow-sm"><div class="card-body">
+            <h2 class="fw-bold mb-0">{{ total_students }}</h2>
+            <span class="text-muted">Estudiantes registrados</span>
+        </div></div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header"><strong>Organizadores</strong></div>
+    <div class="card-body">
+        {% if organizers %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr><th>Usuario</th><th>Tipo</th><th>ID Empleado</th><th>Detalle</th></tr>
+                </thead>
+                <tbody>
+                    {% for o in organizers %}
+                    <tr>
+                        <td>{{ o.user.username }}</td>
+                        <td><span class="badge bg-secondary">{{ o.get_organizer_type_display }}</span></td>
+                        <td><code>{{ o.user.employee_institutional_id }}</code></td>
+                        <td class="small text-muted">
+                            {% if o.specialization %}{{ o.specialization }}{% endif %}
+                            {% if o.association_name %}{{ o.association_name }} (sem. {{ o.semester }}){% endif %}
+                            {% if o.position %}{{ o.position }} — {{ o.administrative_area }}{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted mb-0">Aún no hay organizadores registrados.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

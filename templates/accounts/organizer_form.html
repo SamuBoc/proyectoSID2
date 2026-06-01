@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Nuevo organizador{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card shadow-sm">
+            <div class="card-header"><strong><i class="bi bi-person-plus me-2"></i>Registrar organizador</strong></div>
+            <div class="card-body">
+                <p class="text-muted small">El código de empleado se valida contra el sistema institucional.</p>
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                {% endif %}
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">{{ form.employee_id.label }}</label>{{ form.employee_id }}
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{{ form.username.label }}</label>{{ form.username }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">{{ form.password.label }}</label>{{ form.password }}
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">{{ form.organizer_type.label }}</label>{{ form.organizer_type }}
+                    </div>
+
+                    <div class="type-section" data-type="PROFESSOR">
+                        <div class="mb-3"><label class="form-label">{{ form.specialization.label }}</label>{{ form.specialization }}</div>
+                    </div>
+                    <div class="type-section" data-type="STUDENT_LEADER">
+                        <div class="mb-3"><label class="form-label">{{ form.association_name.label }}</label>{{ form.association_name }}</div>
+                        <div class="mb-3"><label class="form-label">{{ form.semester.label }}</label>{{ form.semester }}</div>
+                    </div>
+                    <div class="type-section" data-type="WELFARE_STAFF">
+                        <div class="mb-3"><label class="form-label">{{ form.administrative_area.label }}</label>{{ form.administrative_area }}</div>
+                        <div class="mb-3"><label class="form-label">{{ form.position.label }}</label>{{ form.position }}</div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Crear organizador</button>
+                    <a href="{% url 'accounts:admin_dashboard' %}" class="btn btn-outline-secondary">Cancelar</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+    const sel = document.getElementById('organizer_type');
+    function toggle() {
+        document.querySelectorAll('.type-section').forEach(s => {
+            s.style.display = (s.dataset.type === sel.value) ? 'block' : 'none';
+        });
+    }
+    sel.addEventListener('change', toggle);
+    toggle();
+</script>
+{% endblock %}

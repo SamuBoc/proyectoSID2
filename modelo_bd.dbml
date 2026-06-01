@@ -1,0 +1,273 @@
+// =============================================================
+// UniPlan — Modelo de la BD relacional (PostgreSQL / Supabase)
+// Pega este archivo en https://dbdiagram.io  (Import > DBML)
+//
+// Contiene EXACTAMENTE lo que vivirá en Supabase:
+//   (A) Tablas INSTITUCIONALES  -> las crean los scripts
+//       university_schema_postgresql.sql + university_full_data_postgresql.sql
+//       (solo lectura para UniPlan)
+//   (B) Tablas PROPIAS up_*     -> las crea `python manage.py migrate`
+//
+// NOTA: los eventos e inscripciones NO son relacionales: viven en MongoDB
+// (colecciones `events` y `event_registrations`, ver MODELO_MONGODB.md).
+// El puente entre ambos mundos es up_event_statistics.event_code == event.code.
+// =============================================================
+
+Project uniplan {
+  database_type: 'PostgreSQL'
+  Note: '''
+  Persistencia políglota.
+  - Institucional: en el DDL original solo USERS tiene FK declaradas; el resto de
+    relaciones son lógicas (por columnas *_code / *_id) y se dibujan aquí para
+    entender el modelo.
+  - up_*: las relaciones a tablas institucionales (student_institutional_id,
+    employee_institutional_id) NO son FK reales (los modelos institucionales son
+    managed=False en Django); se muestran punteadas como referencia lógica.
+  - Django además crea tablas internas (auth_group, auth_permission,
+    django_content_type, django_admin_log, django_session, django_migrations y los
+    M2M up_users_groups / up_users_user_permissions). Existirán en Supabase pero se
+    omiten aquí para legibilidad.
+  '''
+}
+
+// -------------------------------------------------------------
+// Enums
+// -------------------------------------------------------------
+enum up_user_role {
+  STUDENT
+  ORGANIZER
+  ADMIN
+}
+
+enum organizer_type {
+  PROFESSOR
+  STUDENT_LEADER
+  WELFARE_STAFF
+}
+
+// =============================================================
+// (A) TABLAS INSTITUCIONALES  (solo lectura)
+// =============================================================
+
+Table countries {
+  code int [pk]
+  name varchar(20) [not null]
+}
+
+Table departments {
+  code int [pk]
+  name varchar(20) [not null]
+  country_code int [not null]
+}
+
+Table cities {
+  code int [pk]
+  name varchar(20) [not null]
+  dept_code int [not null]
+}
+
+Table campuses {
+  code int [pk]
+  name varchar(20)
+  city_code int [not null]
+}
+
+Table contract_types {
+  name varchar(30) [pk]
+}
+
+Table employee_types {
+  name varchar(30) [pk]
+}
+
+Table faculties {
+  code int [pk]
+  name varchar(40) [not null]
+  location varchar(15) [not null]
+  phone_number varchar(15) [not null]
+  dean_id varchar(15) [unique, note: 'Decano (empleado)']
+}
+
+Table areas {
+  code int [pk]
+  name varchar(20) [not null]
+  faculty_code int [not null]
+  coordinator_id varchar(15) [not null, unique, note: 'Coordinador (empleado)']
+}
+
+Table programs {
+  code int [pk]
+  name varchar(40) [not null]
+  area_code int [not null]
+}
+
+Table subjects {
+  code varchar(10) [pk]
+  name varchar(30) [not null]
+  program_code int [not null]
+}
+
+Table employees {
+  id varchar(15) [pk]
+  first_name varchar(30) [not null]
+  last_name varchar(30) [not null]
+  email varchar(30) [not null]
+  contract_type varchar(30) [not null]
+  employee_type varchar(30) [not null]
+  faculty_code int [not null]
+  campus_code int [not null]
+  birth_place_code int [not null]
+}
+
+Table students {
+  id varchar(15) [pk]
+  first_name varchar(30) [not null]
+  last_name varchar(30) [not null]
+  email varchar(50) [not null]
+  birth_date date [not null]
+  birth_place_code int [not null]
+  campus_code int [not null]
+}
+
+Table groups {
+  nrc varchar(10) [pk, note: 'Número de Registro de Clase']
+  number int [not null]
+  semester varchar(6) [not null]
+  subject_code varchar(10) [not null]
+  professor_id varchar(15) [not null]
+}
+
+Table enrollments {
+  student_id varchar(15) [not null]
+  nrc varchar(10) [not null]
+  enrollment_date date [not null]
+  status varchar(15) [not null, note: "'Active' | 'Passed' | 'Failed' | 'Withdrawn'"]
+
+  Note: 'El DDL institucional NO declara PK; la clave lógica es (student_id, nrc).'
+}
+
+Table users {
+  username varchar(30) [pk]
+  password_hash varchar(100) [not null]
+  role varchar(20) [not null, note: "'STUDENT' | 'EMPLOYEE' | 'ADMIN'"]
+  student_id varchar(15) [null]
+  employee_id varchar(15) [null]
+  is_active boolean [default: true]
+  created_at timestamp [default: `now()`]
+
+  Note: 'Tabla de usuarios INSTITUCIONAL. UniPlan NO la usa para autenticar; usa up_users.'
+}
+
+// =============================================================
+// (B) TABLAS PROPIAS DE UNIPLAN  (creadas por Django migrate)
+// =============================================================
+
+Table up_users {
+  id bigint [pk, increment]
+  password varchar(128) [not null, note: 'hash PBKDF2 (Django)']
+  last_login timestamptz [null]
+  is_superuser boolean [not null, default: false]
+  username varchar(150) [not null, unique]
+  first_name varchar(150)
+  last_name varchar(150)
+  email varchar(254)
+  is_staff boolean [not null, default: false]
+  is_active boolean [not null, default: true]
+  date_joined timestamptz [not null, default: `now()`]
+  role up_user_role [not null, default: 'STUDENT']
+  student_institutional_id varchar(15) [unique, null, note: 'Vínculo lógico a students.id (no es FK)']
+  employee_institutional_id varchar(15) [unique, null, note: 'Vínculo lógico a employees.id (no es FK)']
+}
+
+Table up_organizers {
+  id bigint [pk, increment]
+  user_id bigint [not null, unique, note: 'OneToOne con up_users']
+  organizer_type organizer_type [not null]
+  specialization varchar(100) [null, note: 'Profesor']
+  semester int [null, note: 'Líder estudiantil']
+  association_name varchar(100) [null, note: 'Líder estudiantil']
+  administrative_area varchar(100) [null, note: 'Bienestar']
+  position varchar(100) [null, note: 'Bienestar']
+}
+
+Table up_event_statistics {
+  id bigint [pk, increment]
+  event_code varchar(50) [not null, unique, note: 'Vínculo lógico a MongoDB event.code']
+  event_title varchar(150) [not null]
+  max_capacity int [not null]
+  total_enrolled int [not null, default: 0]
+  total_cancellations int [not null, default: 0]
+  total_attended int [not null, default: 0]
+  occupancy_percentage decimal(5,2) [not null, default: 0]
+  last_updated timestamptz [not null, default: `now()`]
+}
+
+// =============================================================
+// Relaciones
+// =============================================================
+
+// --- Institucional (geografía) ---
+Ref: departments.country_code > countries.code
+Ref: cities.dept_code > departments.code
+Ref: campuses.city_code > cities.code
+
+// --- Institucional (académico) ---
+Ref: faculties.dean_id - employees.id
+Ref: areas.faculty_code > faculties.code
+Ref: areas.coordinator_id - employees.id
+Ref: programs.area_code > areas.code
+Ref: subjects.program_code > programs.code
+
+// --- Institucional (personas) ---
+Ref: employees.contract_type > contract_types.name
+Ref: employees.employee_type > employee_types.name
+Ref: employees.faculty_code > faculties.code
+Ref: employees.campus_code > campuses.code
+Ref: employees.birth_place_code > cities.code
+Ref: students.birth_place_code > cities.code
+Ref: students.campus_code > campuses.code
+
+// --- Institucional (matrículas) ---
+Ref: groups.subject_code > subjects.code
+Ref: groups.professor_id > employees.id
+Ref: enrollments.student_id > students.id
+Ref: enrollments.nrc > groups.nrc
+
+// --- Institucional (usuarios) — únicas FK declaradas en el DDL ---
+Ref: users.student_id > students.id
+Ref: users.employee_id > employees.id
+
+// --- UniPlan ---
+Ref: up_organizers.user_id - up_users.id
+// Vínculos lógicos cross-DB / a managed=False (NO son FK reales):
+Ref: up_users.student_institutional_id > students.id
+Ref: up_users.employee_institutional_id > employees.id
+
+// =============================================================
+// Agrupación visual
+// =============================================================
+// Institucional — solo lectura (scripts university_*.sql)
+TableGroup institucional {
+  countries
+  departments
+  cities
+  campuses
+  contract_types
+  employee_types
+  faculties
+  areas
+  programs
+  subjects
+  employees
+  students
+  groups
+  enrollments
+  users
+}
+
+// UniPlan — propias (Django migrate)
+TableGroup uniplan {
+  up_users
+  up_organizers
+  up_event_statistics
+}

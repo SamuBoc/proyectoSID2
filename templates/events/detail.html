@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }}{% endblock %}
+{% block content %}
+<a href="{% url 'events:catalog' %}" class="btn btn-outline-secondary btn-sm mb-3">
+    <i class="bi bi-arrow-left me-1"></i>Volver al catálogo
+</a>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+            <div>
+                <span class="badge {% if event.type == 'WORKSHOP' %}bg-warning text-dark{% elif event.type == 'TALK' %}bg-info text-dark{% elif event.type == 'TOURNAMENT' %}bg-danger{% elif event.type == 'VOLUNTEERING' %}bg-success{% else %}bg-secondary{% endif %}">{{ event.type_label }}</span>
+                <span class="badge bg-light text-dark border">{{ event.status_label }}</span>
+                <h3 class="fw-bold mt-2">{{ event.title }}</h3>
+                <code class="text-muted">{{ event.code }}</code>
+            </div>
+        </div>
+
+        <p class="mt-3">{{ event.description }}</p>
+
+        <ul class="list-unstyled text-muted">
+            <li><i class="bi bi-calendar me-2"></i>{{ event.start_datetime|date:"d/m/Y H:i" }} – {{ event.end_datetime|date:"d/m/Y H:i" }}</li>
+            <li><i class="bi bi-geo-alt me-2"></i>{{ event.location }}</li>
+            <li><i class="bi bi-people me-2"></i>{{ event.current_attendees }} / {{ event.max_attendees }} inscritos
+                ({{ event.available_spots }} cupos disponibles)</li>
+        </ul>
+
+        {# ---- Detalles por tipo ---- #}
+        {% if event.workshop_details %}
+        <div class="alert alert-warning">
+            <h6 class="fw-bold"><i class="bi bi-tools me-1"></i>Detalles del taller</h6>
+            {% if event.workshop_details.prerequisite_subject_name %}
+                <p class="mb-1"><strong>Prerequisito:</strong> {{ event.workshop_details.prerequisite_subject_name }}
+                    (<code>{{ event.workshop_details.prerequisite_subject_code }}</code>)</p>
+            {% endif %}
+            {% if event.workshop_details.minimum_semester %}
+                <p class="mb-1"><strong>Semestre mínimo:</strong> {{ event.workshop_details.minimum_semester }}</p>
+            {% endif %}
+            {% if event.workshop_details.required_materials %}
+                <strong>Materiales:</strong>
+                <ul class="mb-0">{% for m in event.workshop_details.required_materials %}<li>{{ m }}</li>{% endfor %}</ul>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if event.talk_details %}
+        <div class="alert alert-info">
+            <h6 class="fw-bold"><i class="bi bi-mic me-1"></i>Detalles de la charla</h6>
+            {% if event.talk_details.speaker_name %}<p class="mb-1"><strong>Conferencista:</strong> {{ event.talk_details.speaker_name }}{% if event.talk_details.speaker_affiliation %} — {{ event.talk_details.speaker_affiliation }}{% endif %}</p>{% endif %}
+            {% if event.talk_details.speaker_profile %}<p class="mb-1">{{ event.talk_details.speaker_profile }}</p>{% endif %}
+            {% if event.talk_details.extended_description %}<p class="mb-1">{{ event.talk_details.extended_description }}</p>{% endif %}
+            {% if event.talk_details.related_links %}
+                <strong>Enlaces:</strong>
+                <ul class="mb-0">{% for l in event.talk_details.related_links %}<li><a href="{{ l }}" target="_blank" rel="noopener">{{ l }}</a></li>{% endfor %}</ul>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if event.tournament_details %}
+        <div class="alert alert-danger">
+            <h6 class="fw-bold"><i class="bi bi-trophy me-1"></i>Detalles del torneo</h6>
+            {% if event.tournament_details.sport %}<p class="mb-1"><strong>Deporte:</strong> {{ event.tournament_details.sport }}</p>{% endif %}
+            {% if event.tournament_details.tournament_structure %}<p class="mb-1"><strong>Estructura:</strong> {{ event.tournament_details.tournament_structure }}</p>{% endif %}
+            {% if event.tournament_details.number_of_teams %}<p class="mb-1"><strong>Equipos:</strong> {{ event.tournament_details.number_of_teams }} ({{ event.tournament_details.players_per_team }} jugadores c/u)</p>{% endif %}
+            {% if event.tournament_details.rules %}<p class="mb-0"><strong>Reglas:</strong> {{ event.tournament_details.rules }}</p>{% endif %}
+        </div>
+        {% endif %}
+
+        {% if event.volunteering_details %}
+        <div class="alert alert-success">
+            <h6 class="fw-bold"><i class="bi bi-heart me-1"></i>Detalles del voluntariado</h6>
+            {% if event.volunteering_details.cause %}<p class="mb-1"><strong>Causa:</strong> {{ event.volunteering_details.cause }}</p>{% endif %}
+            {% if event.volunteering_details.required_hours %}<p class="mb-1"><strong>Horas requeridas:</strong> {{ event.volunteering_details.required_hours }}</p>{% endif %}
+            {% if event.volunteering_details.meeting_point %}<p class="mb-1"><strong>Punto de encuentro:</strong> {{ event.volunteering_details.meeting_point }}</p>{% endif %}
+            {% if event.volunteering_details.responsible %}<p class="mb-1"><strong>Responsable:</strong> {{ event.volunteering_details.responsible }}</p>{% endif %}
+            {% if event.volunteering_details.activities %}
+                <strong>Actividades:</strong>
+                <ul class="mb-0">{% for a in event.volunteering_details.activities %}<li>{{ a }}</li>{% endfor %}</ul>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if event.other_details and event.other_details.notes %}
+        <div class="alert alert-secondary">{{ event.other_details.notes }}</div>
+        {% endif %}
+
+        {# ---- Acción de inscripción (solo estudiantes) ---- #}
+        {% if user.is_student %}
+            {% if already_enrolled %}
+                <span class="badge bg-success mb-2"><i class="bi bi-check-circle me-1"></i>Ya estás inscrito</span>
+                <form method="post" action="{% url 'events:cancel' event.id %}">
+                    {% csrf_token %}
+                    <button class="btn btn-outline-danger">Cancelar inscripción</button>
+                </form>
+            {% elif event.has_available_spots %}
+                <form method="post" action="{% url 'events:enroll' event.id %}">
+                    {% csrf_token %}
+                    <button class="btn btn-primary"><i class="bi bi-check2-circle me-1"></i>Inscribirme</button>
+                </form>
+            {% else %}
+                <span class="badge bg-secondary">Cupos agotados</span>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

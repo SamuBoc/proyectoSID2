@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Mis eventos{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 class="fw-bold mb-0"><i class="bi bi-speedometer2 me-2 text-primary"></i>Mis eventos</h4>
+    <a href="{% url 'events:create' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-circle me-1"></i>Nuevo evento
+    </a>
+</div>
+
+{% if not events %}
+    <div class="text-center text-muted py-5">
+        <i class="bi bi-calendar-plus" style="font-size:3rem;"></i>
+        <p class="mt-2">Aún no has creado ningún evento.</p>
+        <a href="{% url 'events:create' %}" class="btn btn-primary">Crear mi primer evento</a>
+    </div>
+{% else %}
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr><th>Código</th><th>Título</th><th>Tipo</th><th>Fecha</th><th>Cupos</th><th>Estado</th><th>Acciones</th></tr>
+        </thead>
+        <tbody>
+            {% for event in events %}
+            <tr>
+                <td><code>{{ event.code }}</code></td>
+                <td>{{ event.title }}</td>
+                <td><span class="badge {% if event.type == 'WORKSHOP' %}bg-warning text-dark{% elif event.type == 'TALK' %}bg-info text-dark{% elif event.type == 'TOURNAMENT' %}bg-danger{% elif event.type == 'VOLUNTEERING' %}bg-success{% else %}bg-secondary{% endif %}">{{ event.type_label }}</span></td>
+                <td>{{ event.start_datetime|date:"d/m/Y H:i" }}</td>
+                <td>{{ event.current_attendees }}/{{ event.max_attendees }}</td>
+                <td><span class="badge bg-light text-dark border">{{ event.status_label }}</span></td>
+                <td>
+                    <a href="{% url 'events:attendees' event.id %}" class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-people"></i> Inscritos</a>
+                    <a href="{% url 'events:export_csv' event.id %}" class="btn btn-sm btn-outline-success"><i class="bi bi-download"></i> CSV</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}
