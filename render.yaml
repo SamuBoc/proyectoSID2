@@ -1,0 +1,50 @@
+# Render Blueprint para UniPlan (Django).
+# Crea el servicio desde Render > New > Blueprint apuntando a este repo.
+# Los valores con `sync: false` NO se guardan aquí: los pegas en el dashboard
+# (toma los valores de .render.env, que NO se commitea).
+services:
+  - type: web
+    name: uniplan
+    runtime: python
+    plan: free
+    branch: main
+    buildCommand: "pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate && python manage.py create_admin"
+    startCommand: "gunicorn config.wsgi:application"
+    envVars:
+      # Versión de Python (Django 6 requiere 3.12+)
+      - key: PYTHON_VERSION
+        value: "3.13.1"
+
+      # --- Django ---
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        sync: false
+      # ALLOWED_HOSTS y CSRF se autodetectan vía RENDER_EXTERNAL_HOSTNAME.
+      # Si usas un dominio propio, defínelos también:
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        sync: false
+
+      # --- PostgreSQL (Supabase, vía pooler IPv4) ---
+      - key: SUPABASE_HOST
+        sync: false
+      - key: SUPABASE_PORT
+        value: "5432"
+      - key: SUPABASE_DB
+        value: "postgres"
+      - key: SUPABASE_USER
+        sync: false
+      - key: SUPABASE_PASSWORD
+        sync: false
+      - key: DB_CONN_MAX_AGE
+        value: "0"
+      - key: DB_SSLMODE
+        value: "require"
+
+      # --- MongoDB (Atlas) ---
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: "uniplan"

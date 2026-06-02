@@ -1,6 +1,7 @@
 # Entorno
 .venv/
 .env
+.render.env
 
 # Python
 __pycache__/
